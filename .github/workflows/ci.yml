@@ -14,7 +14,7 @@ jobs:
     name: Tipos, testes e build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -43,7 +43,7 @@ jobs:
       DATABASE_URL: postgresql://painel:painel@localhost:5432/painel
       JWT_SECRET: segredo-de-teste-do-ci-com-tamanho-suficiente
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
