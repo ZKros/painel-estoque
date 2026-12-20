@@ -10,6 +10,6 @@ Encontrou uma vulnerabilidade? Não abra uma issue pública: use a aba **Securit
 - **Banco:** consultas pelo Prisma (parametrizadas), transação com controle otimista nas mudanças de estoque e `CHECK (stock >= 0)` no próprio banco.
 - **HTTP:** cabeçalhos de segurança com Helmet, CORS restrito às origens configuradas e documentação (Swagger) desligada em produção.
 - **Relatórios:** textos que começam com `=`, `+`, `-` ou `@` são neutralizados no CSV, para não virarem fórmulas no Excel.
-- **Dependências:** `npm audit` no CI e atualizações automáticas pelo Dependabot.
+- **Dependências:** `npm audit` no CI, e o Dependabot abre PR automaticamente quando alguma dependência tem vulnerabilidade conhecida.
 
 O token fica no `localStorage` do navegador, o que é comum em SPAs, mas exige que o frontend não tenha falhas de XSS (o React escapa todo conteúdo e o projeto não usa `dangerouslySetInnerHTML`). Num sistema com dados sensíveis, um cookie `HttpOnly` é a opção mais segura.
