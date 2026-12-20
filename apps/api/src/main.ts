@@ -14,12 +14,8 @@ export function configureApp(app: INestApplication) {
   // Atrás de um proxy (Render, Nginx...), defina TRUST_PROXY=1 para o limite por IP ver o IP real.
   if (process.env.TRUST_PROXY) express.set('trust proxy', Number(process.env.TRUST_PROXY));
 
-  // Cabeçalhos de segurança. A documentação (Swagger UI) precisa de scripts inline, então lá a CSP é relaxada.
-  const strict = helmet();
-  const docs = helmet({ contentSecurityPolicy: false });
-  express.use((req: { path: string }, res: unknown, next: () => void) =>
-    (req.path.startsWith('/api/docs') ? docs : strict)(req as never, res as never, next),
-  );
+  // Cabeçalhos de segurança, incluindo Content-Security-Policy (também vale para a página do Swagger).
+  express.use(helmet());
 
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new BusinessErrorFilter());
