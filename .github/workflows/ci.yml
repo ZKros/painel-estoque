@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Tipos, testes e build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+
+  e2e:
+    name: Testes da API com PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: painel
+          POSTGRES_PASSWORD: painel
+          POSTGRES_DB: painel
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U painel" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://painel:painel@localhost:5432/painel
+      JWT_SECRET: segredo-de-teste-do-ci-com-tamanho-suficiente
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:shared
+      - run: npm run db:deploy -w @painel/api
+      - run: npm run db:seed -w @painel/api
+      - run: npm run test:e2e

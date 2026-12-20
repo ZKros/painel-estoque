@@ -1,0 +1,94 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Product {
+  id        String      @id @default(cuid())
+  sku       String      @unique
+  name      String
+  category  String
+  /// Preço de venda em centavos
+  price     Int
+  /// Custo em centavos
+  cost      Int
+  stock     Int         @default(0)
+  minStock  Int         @default(0)
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  items     OrderItem[]
+
+  @@index([category])
+  @@index([name])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String
+  document  String
+  city      String
+  state     String   @db.Char(2)
+  createdAt DateTime @default(now())
+  orders    Order[]
+
+  @@index([name])
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  shipped
+  delivered
+  canceled
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  number     Int         @unique @default(autoincrement())
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customerId String
+  status     OrderStatus @default(pending)
+  /// Desconto em centavos
+  discount   Int         @default(0)
+  /// Total em centavos, já com desconto
+  total      Int
+  notes      String      @default("")
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId     String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productId   String
+  /// Nome, SKU e preço congelados no momento do pedido
+  productName String
+  sku         String
+  quantity    Int
+  unitPrice   Int
+
+  @@unique([orderId, productId])
+}
