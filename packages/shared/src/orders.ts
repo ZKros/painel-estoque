@@ -1,4 +1,5 @@
 import type { Cents, Order, OrderItem, OrderStatus, Product } from './types.js';
+import { MAX_ORDER_TOTAL } from './schemas.js';
 
 export class BusinessRuleError extends Error {
   constructor(message: string) {
@@ -32,6 +33,9 @@ export function subtotal(items: readonly Pick<OrderItem, 'quantity' | 'unitPrice
 
 export function orderTotal(items: readonly Pick<OrderItem, 'quantity' | 'unitPrice'>[], discount: Cents): Cents {
   const sub = subtotal(items);
+  if (sub > MAX_ORDER_TOTAL) {
+    throw new BusinessRuleError('O valor total do pedido é alto demais');
+  }
   if (discount > sub) {
     throw new BusinessRuleError('O desconto não pode ser maior que o subtotal do pedido');
   }

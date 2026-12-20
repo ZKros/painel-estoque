@@ -5,6 +5,10 @@ import bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { JwtPayload } from './auth.guard.js';
 
+// Hash de uma senha qualquer, usado quando o e-mail não existe: assim o login leva o mesmo tempo
+// nos dois casos e não dá para descobrir quais e-mails estão cadastrados medindo a resposta.
+const DUMMY_HASH = bcrypt.hashSync('senha-que-nao-existe', 10);
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -15,7 +19,7 @@ export class AuthService {
   async login({ email, password }: LoginInput): Promise<AuthResponse> {
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     // Mesma mensagem para e-mail inexistente e senha errada, para não revelar quais e-mails existem.
-    const valid = user && (await bcrypt.compare(password, user.passwordHash));
+    const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !valid) throw new UnauthorizedException('E-mail ou senha incorretos');
 
     const payload: JwtPayload = { sub: user.id, email: user.email, name: user.name };

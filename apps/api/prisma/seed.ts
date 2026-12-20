@@ -10,7 +10,13 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
  */
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
+// Senha do admin: SEED_ADMIN_PASSWORD, ou demo123 fora de produção.
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? (process.env.NODE_ENV === 'production' ? undefined : 'demo123');
+
 async function main() {
+  if (!ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' && ADMIN_PASSWORD.length < 8)) {
+    throw new Error('Em produção, defina SEED_ADMIN_PASSWORD com pelo menos 8 caracteres');
+  }
   const { products, customers, orders } = generateSeed();
 
   await prisma.$transaction([
@@ -22,7 +28,7 @@ async function main() {
   ]);
 
   await prisma.user.create({
-    data: { name: 'Administrador', email: 'admin@demo.com', passwordHash: await bcrypt.hash('demo123', 10) },
+    data: { name: 'Administrador', email: 'admin@demo.com', passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 10) },
   });
 
   await prisma.product.createMany({ data: products.map((p) => ({ ...p, createdAt: new Date(p.createdAt) })) });
@@ -46,9 +52,9 @@ async function main() {
   }
 
   // Ajusta a sequência do número do pedido para continuar depois dos pedidos importados.
-  await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Order"', 'number'), (SELECT MAX(number) FROM "Order"))`);
+  await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Order"', 'number'), (SELECT MAX(number) FROM "Order"))`;
 
-  console.log(`Seed: ${products.length} produtos, ${customers.length} clientes, ${orders.length} pedidos. Login: admin@demo.com / demo123`);
+  console.log(`Seed: ${products.length} produtos, ${customers.length} clientes, ${orders.length} pedidos. Login: admin@demo.com${process.env.SEED_ADMIN_PASSWORD ? '' : ' / demo123'}`);
 }
 
 try {

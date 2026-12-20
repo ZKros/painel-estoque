@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: painel
       POSTGRES_DB: painel
     ports:
-      - '5432:5432'
+      # Só acessível desta máquina, não da rede.
+      - '127.0.0.1:5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

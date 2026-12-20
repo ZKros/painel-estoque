@@ -24,8 +24,8 @@ Painel administrativo para pequenas e médias empresas controlarem **pedidos, es
 
 | Camada | Tecnologias |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, React Hook Form, Recharts, ExcelJS, jsPDF |
-| Backend | NestJS, Prisma ORM, PostgreSQL, JWT, Swagger (OpenAPI) |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, React Hook Form, Recharts, write-excel-file, jsPDF |
+| Backend | NestJS, Prisma ORM, PostgreSQL, JWT, Helmet, rate limiting, Swagger (OpenAPI) |
 | Compartilhado | Zod (validação), regras de negócio e tipos em um pacote usado pelos dois lados |
 | Qualidade | Vitest, Supertest, testes de ponta a ponta com PostgreSQL real, GitHub Actions |
 
@@ -48,6 +48,10 @@ Algumas decisões:
 - **Dinheiro em centavos inteiros**, sem erros de arredondamento de ponto flutuante.
 - **Preço congelado no pedido.** Mudar o preço de um produto não altera pedidos antigos.
 - **Duas fontes de dados no frontend.** As telas falam com uma interface `ApiClient`. Em produção ela usa a API NestJS, e na demonstração usa uma implementação em `localStorage` com as mesmas regras. Por isso a demo roda no GitHub Pages sem servidor.
+
+## Segurança
+
+Senhas com bcrypt, JWT com algoritmo fixo, limite de tentativas de login, validação e limite de tamanho em toda entrada, cabeçalhos de segurança (Helmet), proteção contra injeção de fórmulas nos relatórios CSV e dependências verificadas no CI. Os detalhes e as decisões estão em [SECURITY.md](SECURITY.md), e cada proteção da API tem um teste automatizado.
 
 ## Como rodar localmente
 

@@ -6,6 +6,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/main.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { JwtService } from '@nestjs/jwt';
 
 /**
  * Testes de ponta a ponta contra um PostgreSQL de verdade (DATABASE_URL).
@@ -121,5 +122,56 @@ describe('API (e2e)', () => {
     expect(report.body.columns.length).toBeGreaterThan(0);
 
     await http().get('/api/reports?type=invalido').set(auth()).expect(400);
+  });
+
+  describe('segurança', () => {
+    it('envia cabeçalhos de segurança (helmet)', async () => {
+      const res = await http().get('/api/health').expect(200);
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['content-security-policy']).toContain("default-src 'self'");
+      expect(res.headers['x-powered-by']).toBeUndefined();
+    });
+
+    it('recusa token adulterado, com outro segredo ou sem assinatura', async () => {
+      const [h, p] = token.split('.');
+      const forged = JSON.parse(Buffer.from(p, 'base64url').toString());
+      forged.name = 'Invasor';
+      const tampered = `${h}.${Buffer.from(JSON.stringify(forged)).toString('base64url')}.${token.split('.')[2]}`;
+      const none = `${Buffer.from('{"alg":"none","typ":"JWT"}').toString('base64url')}.${p}.`;
+      const otherSecret = await new JwtService({ secret: 'outro-segredo-qualquer-com-32-caracteres!!' }).signAsync({ sub: 'x', email: 'x', name: 'x' });
+      for (const t of [tampered, none, otherSecret]) {
+        await http().get('/api/products').set({ Authorization: `Bearer ${t}` }).expect(401);
+      }
+    });
+
+    it('parâmetros de busca repetidos ou inválidos dão 400, não 500', async () => {
+      await http().get('/api/products?search=a&search=b').set(auth()).expect(400);
+      await http().get('/api/customers?page=1&page=2').set(auth()).expect(400);
+      await http().get('/api/orders?status=hackeado').set(auth()).expect(400);
+      await http().get('/api/orders?from=ontem').set(auth()).expect(400);
+      await http().get('/api/reports?type=sales&type=inventory').set(auth()).expect(400);
+      await http().get('/api/products?search=%27%3B%20DROP%20TABLE%20%22Product%22%3B--').set(auth()).expect(200);
+      expect(await prisma.product.count()).toBeGreaterThan(0);
+    });
+
+    it('recusa valores que estourariam o banco', async () => {
+      const p = await createProduct(5);
+      const customer = await prisma.customer.findFirstOrThrow();
+      await http().post('/api/products').set(auth())
+        .send({ sku: `BIG-${run}`, name: 'Caro', category: 'Testes', price: 99_999_999_999, cost: 1, stock: 1, minStock: 0, active: true })
+        .expect(400);
+      await http().post('/api/orders').set(auth())
+        .send({ customerId: customer.id, items: [{ productId: p.id, quantity: 1_000_000 }], discount: 0, notes: '' })
+        .expect(400);
+    });
+
+    it('limita tentativas de login por IP (429)', async () => {
+      const statuses: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        statuses.push((await http().post('/api/auth/login').send({ email: 'ninguem@demo.com', password: 'errada123' })).status);
+      }
+      expect(statuses).toContain(429);
+      expect(statuses.filter((s) => s === 401).length).toBeLessThanOrEqual(10);
+    });
   });
 });

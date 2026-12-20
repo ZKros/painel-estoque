@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { customerInputSchema, type CustomerInput } from '@painel/shared';
+import { customerListQuery, type ListQuery } from '../common/list-query.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { CustomersService } from './customers.service.js';
 
@@ -14,7 +15,7 @@ export class CustomersController {
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'pageSize', required: false })
   @ApiQuery({ name: 'search', required: false })
-  list(@Query() query: Record<string, string>) {
+  list(@Query(new ZodValidationPipe(customerListQuery)) query: ListQuery) {
     return this.customers.list(query);
   }
 

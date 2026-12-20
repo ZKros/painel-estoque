@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { productInputSchema, type ProductInput } from '@painel/shared';
+import { productListQuery, type ListQuery } from '../common/list-query.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { ProductsService } from './products.service.js';
 
@@ -16,7 +17,7 @@ export class ProductsController {
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'lowStock', required: false, enum: ['true', 'false'] })
-  list(@Query() query: Record<string, string>) {
+  list(@Query(new ZodValidationPipe(productListQuery)) query: ListQuery) {
     return this.products.list(query);
   }
 

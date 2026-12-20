@@ -36,9 +36,12 @@ export class ReportsController {
   @ApiQuery({ name: 'type', enum: REPORT_TYPES })
   @ApiQuery({ name: 'from', required: false, description: 'AAAA-MM-DD' })
   @ApiQuery({ name: 'to', required: false, description: 'AAAA-MM-DD' })
-  get(@Query('type') type: string, @Query('from') from?: string, @Query('to') to?: string) {
-    if (!REPORT_TYPES.includes(type as ReportType)) {
+  get(@Query('type') type: unknown, @Query('from') from?: unknown, @Query('to') to?: unknown) {
+    if (typeof type !== 'string' || !REPORT_TYPES.includes(type as ReportType)) {
       throw new BadRequestException(`Tipo de relatório inválido. Use: ${REPORT_TYPES.join(', ')}`);
+    }
+    if ((from !== undefined && typeof from !== 'string') || (to !== undefined && typeof to !== 'string')) {
+      throw new BadRequestException('Datas inválidas. Use AAAA-MM-DD.');
     }
     return this.reports.get(type as ReportType, from, to);
   }

@@ -1,4 +1,6 @@
 import { Controller, Get, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthModule } from './auth/auth.module.js';
 import { Public } from './auth/auth.guard.js';
@@ -23,8 +25,9 @@ class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  // Limite geral por IP; o login tem um limite próprio, bem menor.
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]), PrismaModule, AuthModule],
   controllers: [HealthController, ProductsController, CustomersController, OrdersController, DashboardController, ReportsController],
-  providers: [ProductsService, CustomersService, OrdersService, DashboardService, ReportsService],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, ProductsService, CustomersService, OrdersService, DashboardService, ReportsService],
 })
 export class AppModule {}

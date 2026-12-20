@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ORDER_STATUSES, orderInputSchema, orderStatusInputSchema, type OrderInput, type OrderStatusInput } from '@painel/shared';
+import { orderListQuery, type ListQuery } from '../common/list-query.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { OrdersService } from './orders.service.js';
 
@@ -17,7 +18,7 @@ export class OrdersController {
   @ApiQuery({ name: 'status', required: false, enum: ORDER_STATUSES })
   @ApiQuery({ name: 'from', required: false, description: 'AAAA-MM-DD' })
   @ApiQuery({ name: 'to', required: false, description: 'AAAA-MM-DD' })
-  list(@Query() query: Record<string, string>) {
+  list(@Query(new ZodValidationPipe(orderListQuery)) query: ListQuery) {
     return this.orders.list(query);
   }
 

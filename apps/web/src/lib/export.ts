@@ -1,3 +1,4 @@
+import type { Cell, Row } from 'write-excel-file/browser';
 import { dayKey, formatDate, formatInt, formatMoney, type Report, type ReportColumn, type ReportRow } from '@painel/shared';
 
 function fileName(report: Report, ext: string) {
@@ -34,15 +35,25 @@ export function formatCell(value: string | number | undefined, col: ReportColumn
   }
 }
 
+/**
+ * Texto que começa com = + - @ (ou tab/CR) é interpretado como fórmula pelo Excel.
+ * Um cliente chamado `=HYPERLINK(...)` viraria um link malicioso no relatório
+ * ("CSV injection"). O apóstrofo na frente faz o Excel tratar como texto.
+ */
+export function neutralizeFormula(text: string): string {
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+}
+
 /** CSV com ";" e BOM UTF-8, que é o que o Excel em português abre corretamente. */
 export function exportCsv(report: Report) {
-  const escape = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  const escape = (s: string) => (/[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const raw = (row: ReportRow, col: ReportColumn) => {
     const v = row[col.key];
     if (v === undefined) return '';
     if (col.type === 'money' && typeof v === 'number') return (v / 100).toFixed(2).replace('.', ',');
     if (col.type === 'date') return formatDate(String(v));
-    return String(v);
+    if (typeof v === 'number') return String(v);
+    return neutralizeFormula(String(v));
   };
   const lines = [
     report.columns.map((c) => escape(c.label)).join(';'),
@@ -52,44 +63,38 @@ export function exportCsv(report: Report) {
   download(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), fileName(report, 'csv'));
 }
 
-/** Excel de verdade (.xlsx), com números e datas como valores, formatação de moeda e cabeçalho fixo. */
+/**
+ * Excel de verdade (.xlsx), com números e datas como valores, formato de moeda e cabeçalho fixo.
+ * Textos são gravados como texto (nunca como fórmula), então não há injeção de fórmula aqui.
+ */
 export async function exportXlsx(report: Report) {
-  const { default: ExcelJS } = await import('exceljs');
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Gestão de Pedidos';
-  const ws = wb.addWorksheet(report.title.slice(0, 31));
-
-  ws.addRow([report.title]).font = { bold: true, size: 14 };
-  ws.addRow([report.subtitle]).font = { color: { argb: 'FF64748B' } };
-  ws.addRow([]);
-
-  const header = ws.addRow(report.columns.map((c) => c.label));
-  header.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
-  });
-  ws.views = [{ state: 'frozen', ySplit: 4 }];
-
-  const toCell = (row: ReportRow, col: ReportColumn) => {
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
+  const formatFor = (col: ReportColumn) => (col.type === 'money' ? '"R$" #,##0.00' : col.type === 'date' ? 'dd/mm/yyyy' : undefined);
+  const toCell = (row: ReportRow, col: ReportColumn, bold = false): Cell => {
     const v = row[col.key];
-    if (v === undefined) return null;
-    if (col.type === 'money' && typeof v === 'number') return v / 100;
-    if (col.type === 'date') return new Date(String(v));
-    return v;
+    const style = { fontWeight: bold ? ('bold' as const) : undefined, format: formatFor(col) };
+    if (v === undefined || v === '') return null;
+    if (col.type === 'money' && typeof v === 'number') return { ...style, value: v / 100, type: Number };
+    if (col.type === 'date') return { ...style, value: new Date(String(v)), type: Date };
+    if (typeof v === 'number') return { ...style, value: v, type: Number };
+    return { ...style, value: String(v), type: String };
   };
 
-  for (const row of report.rows) ws.addRow(report.columns.map((c) => toCell(row, c)));
-  if (report.totals) ws.addRow(report.columns.map((c) => toCell(report.totals!, c))).font = { bold: true };
+  const rows: Row[] = [
+    [{ value: report.title, fontWeight: 'bold', fontSize: 14 }],
+    [{ value: report.subtitle, textColor: '#64748B' }],
+    [],
+    report.columns.map((c): Cell => ({ value: c.label, fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: '#4F46E5' })),
+    ...report.rows.map((r) => report.columns.map((c) => toCell(r, c))),
+    ...(report.totals ? [report.columns.map((c) => toCell(report.totals!, c, true))] : []),
+  ];
 
-  report.columns.forEach((col, i) => {
-    const column = ws.getColumn(i + 1);
-    if (col.type === 'money') column.numFmt = '"R$" #,##0.00';
-    if (col.type === 'date') column.numFmt = 'dd/mm/yyyy';
-    column.width = Math.max(col.label.length + 4, col.type === 'text' ? 28 : 14);
-  });
-
-  const buffer = await wb.xlsx.writeBuffer();
-  download(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fileName(report, 'xlsx'));
+  const blob = await writeXlsxFile(rows, {
+    sheet: report.title.slice(0, 31),
+    stickyRowsCount: 4,
+    columns: report.columns.map((col) => ({ width: Math.max(col.label.length + 4, col.type === 'text' ? 28 : 14) })),
+  }).toBlob();
+  download(blob, fileName(report, 'xlsx'));
 }
 
 export async function exportPdf(report: Report) {
