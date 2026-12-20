@@ -8,6 +8,11 @@ updates:
     groups:
       dependencias:
         update-types: [minor, patch]
+    ignore:
+      # O TypeScript 7.0 ainda não tem a API de compilação que o Nest CLI usa para o build da API.
+      # Ela volta na 7.1, e o Dependabot vai propor essa versão normalmente.
+      - dependency-name: typescript
+        versions: ["7.0.x"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
