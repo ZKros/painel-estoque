@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -163,6 +163,43 @@ describe('API (e2e)', () => {
       await http().post('/api/orders').set(auth())
         .send({ customerId: customer.id, items: [{ productId: p.id, quantity: 1_000_000 }], discount: 0, notes: '' })
         .expect(400);
+    });
+
+    it('registra senha errada e token inválido no log de segurança, sem dados pessoais', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      try {
+        await http().post('/api/auth/login').send({ email: 'admin@demo.com', password: 'senha-errada' }).expect(401);
+        await http().get('/api/products').set({ Authorization: 'Bearer token.que.nao.vale' }).expect(401);
+        await http().get('/api/products').expect(401); // só deslogado: não é evento
+        const lines = warn.mock.calls.map(([msg]) => String(msg));
+        expect(lines).toEqual([
+          expect.stringMatching(/^credenciais-invalidas ip=\S+ POST \/api\/auth\/login$/),
+          expect.stringMatching(/^token-invalido ip=\S+ GET \/api\/products$/),
+        ]);
+        expect(lines.join(' ')).not.toContain('admin@demo.com');
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('não publica a documentação em produção', async () => {
+      const previous = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      let prod: INestApplication<App>;
+      try {
+        const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+        prod = configureApp(moduleRef.createNestApplication());
+      } finally {
+        process.env.NODE_ENV = previous;
+      }
+      await prod.init();
+      try {
+        await request(prod.getHttpServer()).get('/api/docs').expect(404);
+        await request(prod.getHttpServer()).get('/api/docs-json').expect(404);
+      } finally {
+        await prod.close();
+      }
+      await http().get('/api/docs-json').expect(200);
     });
 
     it('limita tentativas de login por IP (429)', async () => {

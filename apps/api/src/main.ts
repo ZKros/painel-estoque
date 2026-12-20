@@ -7,6 +7,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { BusinessErrorFilter } from './common/business-error.filter.js';
+import { SecurityLogFilter } from './common/security-log.filter.js';
 
 /** Configuração compartilhada entre o servidor e os testes e2e. */
 export function configureApp(app: INestApplication) {
@@ -18,7 +19,7 @@ export function configureApp(app: INestApplication) {
   express.use(helmet());
 
   app.setGlobalPrefix('api');
-  app.useGlobalFilters(new BusinessErrorFilter());
+  app.useGlobalFilters(new BusinessErrorFilter(), new SecurityLogFilter(app.getHttpAdapter()));
   app.enableCors({ origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',') });
 
   // Documentação ligada em desenvolvimento; em produção só com SWAGGER=true.
