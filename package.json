@@ -28,7 +28,7 @@
       "effect": "^3.22.6"
     },
     "@nestjs/cli": {
-      "minimatch": "^11.0.19"
+      "minimatch": "^11.0.25"
     }
   }
 }
