@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { api } from '@/api';
 import { tokenStorage } from '@/api/token';
-import { Spinner } from '@/components/ui/misc';
+import { Spinner } from '@/components/ui/spinner';
 
 interface AuthState {
   user: User | null;

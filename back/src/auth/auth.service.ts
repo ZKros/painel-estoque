@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { AuthResponse, LoginInput, User } from '@painel/shared';
 import bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { JwtPayload } from './auth.guard.js';
+import type { JwtPayload } from './auth.decorators.js';
 
 // Hash de uma senha qualquer, usado quando o e-mail não existe: assim o login leva o mesmo tempo
 // nos dois casos e não dá para descobrir quais e-mails estão cadastrados medindo a resposta.

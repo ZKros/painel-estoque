@@ -1,22 +1,7 @@
-import { createParamDecorator, Injectable, SetMetadata, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Injectable, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import type { Request } from 'express';
-
-const IS_PUBLIC = 'isPublic';
-
-/** Marca uma rota como pública. Todas as outras exigem token JWT. */
-export const Public = () => SetMetadata(IS_PUBLIC, true);
-
-export interface JwtPayload {
-  sub: string;
-  email: string;
-  name: string;
-}
-
-type AuthedRequest = Request & { user?: JwtPayload };
-
-export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthedRequest>().user);
+import { IS_PUBLIC, type AuthedRequest, type JwtPayload } from './auth.decorators.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {

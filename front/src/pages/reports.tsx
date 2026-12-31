@@ -7,7 +7,12 @@ import { toast } from 'sonner';
 import { api } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { Card, EmptyState, ErrorState, PageHeader, Spinner, Table, Td, Th } from '@/components/ui/misc';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, Td, Th } from '@/components/ui/table';
 import { exportCsv, exportPdf, exportXlsx, formatCell } from '@/lib/export';
 
 const today = new Date();
