@@ -8,5 +8,5 @@ coverage/
 !.env.demo
 *.log
 .DS_Store
-apps/api/src/generated/
+back/src/generated/
 *.tsbuildinfo

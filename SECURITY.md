@@ -6,13 +6,13 @@ Encontrou uma vulnerabilidade? Não abra uma issue pública: use a aba **Securit
 
 Os itens seguem o [checklist comum aos meus projetos](https://github.com/ZKros/.github/blob/main/CHECKLIST-SEGURANCA.md). A cada push, o workflow `Segurança` confere se esta tabela responde a todos eles, procura segredos no histórico do git (gitleaks) e roda o `npm audit`.
 
-Cada item abaixo foi conferido no código. Os marcados com 🧪 têm teste automatizado que falha se a proteção quebrar (bloco `segurança` de `apps/api/test/api.e2e-spec.ts`).
+Cada item abaixo foi conferido no código. Os marcados com 🧪 têm teste automatizado que falha se a proteção quebrar (bloco `segurança` de `back/test/api.e2e-spec.ts`).
 
 | # | Item | Como está atendido |
 | --- | --- | --- |
 | 1 | Autenticação de verdade | JWT com algoritmo fixo (HS256): token adulterado, sem assinatura ou de outro segredo é recusado. 🧪 |
 | 2 | Chaves de API escondidas | Nenhuma chave no código nem no front. Segredos só em variáveis de ambiente; o `.env` não é versionado, só o `.env.example`. |
-| 3 | Banco protegido | No `docker-compose`, o PostgreSQL só escuta em `127.0.0.1`. |
+| 3 | Banco protegido | No `compose.yaml`, o PostgreSQL só escuta em `127.0.0.1`. |
 | 4 | HTTPS obrigatório | Helmet envia HSTS. Em produção, a API fica atrás de um proxy com TLS (`TRUST_PROXY`). A demo no GitHub Pages já é HTTPS. |
 | 5 | Senhas com hash | bcrypt. O login leva o mesmo tempo com e-mail existente ou não, para não revelar quem tem conta. |
 | 6 | Formulários validados no servidor | Todo corpo e parâmetro de busca passa por Zod, com os mesmos schemas do front e tamanho máximo. Valores que estourariam o banco são recusados. 🧪 |
@@ -34,7 +34,7 @@ Cada item abaixo foi conferido no código. Os marcados com 🧪 têm teste autom
 | 22 | Pacotes sem uso removidos | Conferido: todas as dependências são usadas (jspdf e write-excel-file são carregados só na hora de exportar). |
 | 23 | Busca por arquivos expostos | `.gitignore` cobre `.env`, `dist/` e `node_modules`. Nenhum arquivo sensível no repositório. |
 | 24 | Histórico do git sem segredos vazados | Histórico varrido por chaves privadas, tokens (GitHub, AWS, Stripe, Slack, Google, OpenAI) e JWTs: nada encontrado. Secret scanning com push protection ativo no GitHub. |
-| 25 | Chaves comprometidas revogadas | Nenhuma chave real foi exposta. Os valores do `.env.example` e do `docker-compose.yml` são de exemplo. |
+| 25 | Chaves comprometidas revogadas | Nenhuma chave real foi exposta. Os valores do `.env.example` e do `compose.yaml` são de exemplo. |
 | 26 | Revisão de segurança | CodeQL em todo push, mais esta revisão manual. |
 | 27 | Testes das proteções | Os testes marcados com 🧪 rodam no CI contra um PostgreSQL de verdade. |
 

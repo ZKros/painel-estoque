@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "description": "Painel administrativo de pedidos e estoque: React + NestJS + PostgreSQL",
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "comum",
+    "back",
+    "front"
   ],
   "scripts": {
     "build:shared": "npm run build -w @painel/shared",

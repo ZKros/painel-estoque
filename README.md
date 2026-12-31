@@ -34,16 +34,16 @@ Painel administrativo para pequenas e médias empresas controlarem **pedidos, es
 Monorepo com npm workspaces:
 
 ```
-apps/
-  web/        React: telas, gráficos e exportação de relatórios
-  api/        NestJS: API REST, Prisma, autenticação e transações
-packages/
-  shared/     tipos, schemas Zod, regras de pedido/estoque, cálculo do dashboard e dos relatórios
+front/      React: telas, gráficos e exportação de relatórios
+back/       NestJS: API REST, Prisma, autenticação e transações
+comum/      tipos, schemas Zod, regras de pedido/estoque, cálculo do dashboard e dos relatórios
+docs/       imagens do README
+compose.yaml   PostgreSQL para desenvolvimento
 ```
 
 Algumas decisões:
 
-- **Uma fonte de verdade para as regras.** Validação (Zod), transições de status, cálculo de total, efeito no estoque, dashboard e relatórios ficam em `packages/shared`. A API e o frontend usam o mesmo código, então uma regra não fica diferente entre a tela e o servidor.
+- **Uma fonte de verdade para as regras.** Validação (Zod), transições de status, cálculo de total, efeito no estoque, dashboard e relatórios ficam em `comum`. A API e o frontend usam o mesmo código, então uma regra não fica diferente entre a tela e o servidor.
 - **Estoque seguro sob concorrência.** A mudança de status roda em uma transação. A baixa de estoque é condicional (`stock >= quantidade`), o pedido só muda se ainda estiver no status lido (controle otimista), e o banco tem um `CHECK (stock >= 0)` como última garantia. Há um teste que confirma três pedidos ao mesmo tempo para o mesmo produto e verifica que só o que cabe no estoque é aceito.
 - **Dinheiro em centavos inteiros**, sem erros de arredondamento de ponto flutuante.
 - **Preço congelado no pedido.** Mudar o preço de um produto não altera pedidos antigos.
@@ -55,14 +55,14 @@ Senhas com bcrypt, JWT com algoritmo fixo, limite de tentativas de login, valida
 
 ## Como rodar localmente
 
-Requisitos: Node.js 22+ e PostgreSQL (o `docker-compose.yml` sobe um).
+Requisitos: Node.js 22+ e PostgreSQL (o `compose.yaml` sobe um).
 
 ```bash
 npm install
 
 # Banco de dados
 docker compose up -d
-cp apps/api/.env.example apps/api/.env
+cp back/.env.example back/.env
 npm run db:deploy -w @painel/api     # cria as tabelas
 npm run db:seed -w @painel/api       # dados de exemplo + usuário admin@demo.com / demo123
 
@@ -70,11 +70,11 @@ npm run db:seed -w @painel/api       # dados de exemplo + usuário admin@demo.co
 npm run dev:api
 
 # Frontend usando a API: http://localhost:5173
-cp apps/web/.env.example apps/web/.env
+cp front/.env.example front/.env
 npm run dev:web
 ```
 
-Para rodar só o frontend no modo demonstração, sem banco nem API: `npm run build:demo` e sirva a pasta `apps/web/dist`, ou rode `npm run dev:web` sem o arquivo `apps/web/.env`.
+Para rodar só o frontend no modo demonstração, sem banco nem API: `npm run build:demo` e sirva a pasta `front/dist`, ou rode `npm run dev:web` sem o arquivo `front/.env`.
 
 ## Testes
 
