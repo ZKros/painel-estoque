@@ -6,7 +6,14 @@ import { Link, useNavigate } from 'react-router';
 import { api } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, ErrorState, PageHeader, Pagination, Spinner, StatusBadge, Table, Td, Th } from '@/components/ui/misc';
+import { StatusBadge } from '@/components/order-status';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Pagination } from '@/components/ui/pagination';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, Td, Th } from '@/components/ui/table';
 import { useDebounce } from '@/lib/use-debounce';
 
 const PAGE_SIZE = 12;

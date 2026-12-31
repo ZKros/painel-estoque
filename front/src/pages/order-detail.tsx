@@ -7,7 +7,12 @@ import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { api } from '@/api';
 import { Button } from '@/components/ui/button';
-import { Card, ErrorState, PageHeader, Spinner, StatusBadge, Table, Td, Th } from '@/components/ui/misc';
+import { StatusBadge } from '@/components/order-status';
+import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, Td, Th } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/modal';
 
 const FLOW: OrderStatus[] = ['pending', 'confirmed', 'shipped', 'delivered'];

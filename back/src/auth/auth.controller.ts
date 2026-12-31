@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { loginSchema, type LoginInput } from '@painel/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { CurrentUser, Public, type JwtPayload } from './auth.guard.js';
+import { CurrentUser, Public, type JwtPayload } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
 
 @ApiTags('auth')

@@ -1,16 +1,21 @@
-import { customerInputSchema, formatDate, type Customer, type CustomerInput } from '@painel/shared';
+import { formatDate, type Customer } from '@painel/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { api } from '@/api';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
-import { Card, EmptyState, ErrorState, PageHeader, Pagination, Spinner, Table, Td, Th } from '@/components/ui/misc';
-import { ConfirmDialog, Modal } from '@/components/ui/modal';
-import { applyZodErrors } from '@/lib/forms';
+import { Input } from '@/components/ui/field';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Pagination } from '@/components/ui/pagination';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, Td, Th } from '@/components/ui/table';
+import { ConfirmDialog } from '@/components/ui/modal';
 import { useDebounce } from '@/lib/use-debounce';
+import { CustomerForm } from './customer-form';
 
 const PAGE_SIZE = 10;
 
@@ -129,73 +134,5 @@ export function CustomersPage() {
         onClose={() => setDeleting(null)}
       />
     </>
-  );
-}
-
-function CustomerForm({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors },
-  } = useForm<CustomerInput>({
-    defaultValues: customer ?? { name: '', email: '', phone: '', document: '', city: '', state: 'ES' },
-  });
-
-  const save = useMutation({
-    mutationFn: (input: CustomerInput) => (customer ? api.customers.update(customer.id, input) : api.customers.create(input)),
-    onSuccess: () => {
-      toast.success(customer ? 'Cliente atualizado' : 'Cliente cadastrado');
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      onClose();
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
-  const onSubmit = (values: CustomerInput) => {
-    const parsed = customerInputSchema.safeParse(values);
-    if (!parsed.success) return applyZodErrors(parsed.error, setError);
-    save.mutate(parsed.data);
-  };
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={customer ? 'Editar cliente' : 'Novo cliente'}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" form="customer-form" loading={save.isPending}>
-            Salvar
-          </Button>
-        </>
-      }
-    >
-      <form id="customer-form" onSubmit={handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
-        <Field label="Nome ou razão social" error={errors.name?.message} className="sm:col-span-2">
-          {(id) => <Input id={id} autoFocus error={errors.name?.message} {...register('name')} />}
-        </Field>
-        <Field label="E-mail" error={errors.email?.message}>
-          {(id) => <Input id={id} type="email" error={errors.email?.message} {...register('email')} />}
-        </Field>
-        <Field label="Telefone" error={errors.phone?.message}>
-          {(id) => <Input id={id} type="tel" placeholder="(27) 99999-9999" error={errors.phone?.message} {...register('phone')} />}
-        </Field>
-        <Field label="CPF ou CNPJ" error={errors.document?.message} className="sm:col-span-2">
-          {(id) => <Input id={id} error={errors.document?.message} {...register('document')} />}
-        </Field>
-        <Field label="Cidade" error={errors.city?.message}>
-          {(id) => <Input id={id} error={errors.city?.message} {...register('city')} />}
-        </Field>
-        <Field label="UF" error={errors.state?.message}>
-          {(id) => <Input id={id} maxLength={2} className="uppercase" error={errors.state?.message} {...register('state')} />}
-        </Field>
-      </form>
-    </Modal>
   );
 }
